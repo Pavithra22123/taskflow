@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TaskFlow – Task Manager</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --surface: #161619;
+      --surface2: #1e1e23;
+      --border: #2a2a32;
+      --accent: #7c6aff;
+      --accent2: #ff6a8e;
+      --green: #3dffa0;
+      --text: #f0f0f5;
+      --muted: #7a7a8c;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── NOISE OVERLAY ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.5;
+    }
+
+    /* ── HEADER ── */
+    header {
+      position: relative;
+      z-index: 10;
+      padding: 20px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      background: rgba(13,13,15,0.8);
+    }
+
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.4rem;
+      letter-spacing: -0.5px;
+    }
+    .logo span { color: var(--accent); }
+
+    #user-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+    #username-display {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    /* ── MAIN LAYOUT ── */
+    main {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 860px;
+    }
+
+    /* ── PAGES ── */
+    .page { display: none; animation: fadeUp 0.3s ease; }
+    .page.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── AUTH PAGE ── */
+    #auth-page {
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    .auth-heading {
+      font-family: 'Syne', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin-bottom: 8px;
+      line-height: 1.1;
+    }
+    .auth-sub {
+      color: var(--muted);
+      margin-bottom: 36px;
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 4px;
+      margin-bottom: 24px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    input, textarea {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 14px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.95rem;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea { resize: vertical; min-height: 80px; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 20px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.18s;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      width: 100%;
+    }
+    .btn-primary:hover { background: #6b58f0; transform: translateY(-1px); }
+    .btn-danger {
+      background: transparent;
+      border: 1px solid #ff4466;
+      color: #ff4466;
+      padding: 7px 13px;
+      font-size: 0.8rem;
+    }
+    .btn-danger:hover { background: #ff446615; }
+    .btn-success {
+      background: transparent;
+      border: 1px solid var(--green);
+      color: var(--green);
+      padding: 7px 13px;
+      font-size: 0.8rem;
+    }
+    .btn-success:hover { background: #3dffa015; }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 14px;
+      font-size: 0.85rem;
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
+
+    /* ── DASHBOARD ── */
+    .dash-header {
+      margin-bottom: 28px;
+    }
+    .dash-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.9rem;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .dash-sub { color: var(--muted); font-size: 0.9rem; }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .stat-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 7px 16px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .stat-pill b { color: var(--text); margin-right: 3px; }
+
+    /* Add task area */
+    .add-task-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .add-task-row {
+      display: flex;
+      gap: 10px;
+    }
+    .add-task-row input {
+      flex: 1;
+    }
+
+    /* Filter row */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    .filter-btn {
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 999px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .filter-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: #7c6aff15;
+    }
+
+    /* Task list */
+    .task-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .task-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      transition: border-color 0.2s, transform 0.15s;
+      animation: fadeUp 0.25s ease;
+    }
+    .task-item:hover { border-color: #3a3a48; transform: translateY(-1px); }
+    .task-item.completed { opacity: 0.55; }
+    .task-item.completed .task-title { text-decoration: line-through; color: var(--muted); }
+
+    .task-check {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      margin-top: 2px;
+      transition: all 0.2s;
+    }
+    .task-item.completed .task-check {
+      background: var(--green);
+      border-color: var(--green);
+    }
+    .task-check svg { display: none; }
+    .task-item.completed .task-check svg { display: block; }
+
+    .task-body { flex: 1; min-width: 0; }
+    .task-title {
+      font-weight: 500;
+      font-size: 0.95rem;
+      margin-bottom: 3px;
+      word-break: break-word;
+    }
+    .task-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    .task-date {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .task-actions { display: flex; gap: 6px; flex-shrink: 0; margin-top: 2px; }
+
+    /* Expand desc toggle */
+    .add-desc-toggle {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.8rem;
+      cursor: pointer;
+      padding: 4px 0;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .add-desc-toggle:hover { color: var(--accent); }
+
+    #desc-field { margin-top: 10px; display: none; }
+    #desc-field.open { display: block; }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 24px;
+    }
+    .page-info { font-size: 0.85rem; color: var(--muted); }
+
+    /* Alert / Toast */
+    .toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      z-index: 999;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 18px;
+      font-size: 0.875rem;
+      max-width: 320px;
+      display: none;
+      animation: slideIn 0.25s ease;
+    }
+    .toast.show { display: block; }
+    .toast.success { border-color: var(--green); color: var(--green); }
+    .toast.error { border-color: var(--accent2); color: var(--accent2); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateX(20px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 50px 20px;
+      color: var(--muted);
+    }
+    .empty-state .big { font-size: 2.5rem; margin-bottom: 10px; }
+    .empty-state p { font-size: 0.9rem; }
+
+    .logout-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .logout-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+    .loading {
+      text-align: center;
+      color: var(--muted);
+      padding: 30px;
+      font-size: 0.9rem;
+    }
+
+    @media (max-width: 600px) {
+      header { padding: 16px 20px; }
+      main { padding: 24px 16px; }
+      .add-task-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Task<span>Flow</span></div>
+  <div id="user-info" style="display:none">
+    <span>👤 <span id="username-display"></span></span>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+
+    <!-- AUTH PAGE -->
+    <div id="auth-page" class="page active">
+      <div class="auth-heading">Manage your<br>tasks simply.</div>
+      <p class="auth-sub">Sign in or create an account to get started.</p>
+      <div class="card">
+        <div class="tabs">
+          <button class="tab-btn active" onclick="switchTab('login')">Login</button>
+          <button class="tab-btn" onclick="switchTab('register')">Register</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <div id="login-form">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="login-username" placeholder="your_username" />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="login-password" placeholder="••••••••" />
+          </div>
+          <button class="btn btn-primary" onclick="login()">Login →</button>
+        </div>
+
+        <!-- REGISTER FORM -->
+        <div id="register-form" style="display:none">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" id="reg-username" placeholder="your_username" />
+          </div>
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" id="reg-email" placeholder="you@example.com" />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" id="reg-password" placeholder="••••••••" />
+          </div>
+          <button class="btn btn-primary" onclick="register()">Create Account →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD PAGE -->
+    <div id="dashboard-page" class="page">
+      <div class="dash-header">
+        <div class="dash-title">Your Tasks</div>
+        <div class="dash-sub">Stay on top of everything.</div>
+      </div>
+
+      <div class="stats-bar">
+        <div class="stat-pill"><b id="stat-total">0</b> Total</div>
+        <div class="stat-pill"><b id="stat-done">0</b> Completed</div>
+        <div class="stat-pill"><b id="stat-pending">0</b> Pending</div>
+      </div>
+
+      <!-- Add Task -->
+      <div class="add-task-card">
+        <div class="add-task-row">
+          <input type="text" id="task-title-input" placeholder="Add a new task…" onkeydown="if(event.key==='Enter') addTask()" />
+          <button class="btn btn-primary" style="width:auto" onclick="addTask()">+ Add</button>
+        </div>
+        <button class="add-desc-toggle" onclick="toggleDesc()">+ Add description</button>
+        <div id="desc-field">
+          <textarea id="task-desc-input" placeholder="Optional description…"></textarea>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="filter-row">
+        <button class="filter-btn active" data-filter="all" onclick="setFilter('all', this)">All</button>
+        <button class="filter-btn" data-filter="false" onclick="setFilter('false', this)">Pending</button>
+        <button class="filter-btn" data-filter="true" onclick="setFilter('true', this)">Completed</button>
+      </div>
+
+      <!-- Task List -->
+      <div id="task-list" class="task-list">
+        <div class="loading">Loading tasks…</div>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination" id="pagination" style="display:none">
+        <button class="btn btn-outline btn-sm" onclick="changePage(-1)">← Prev</button>
+        <span class="page-info" id="page-info"></span>
+        <button class="btn btn-outline btn-sm" onclick="changePage(1)">Next →</button>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── CONFIG ──
+  // Change this to your deployed backend URL when deploying
+  const API = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:8000'
+    : window.BACKEND_URL || 'https://YOUR-BACKEND-URL.onrender.com';
+
+  let token = localStorage.getItem('token') || null;
+  let currentPage = 1;
+  let currentFilter = 'all';
+  const PER_PAGE = 10;
+
+  // ── INIT ──
+  window.onload = () => {
+    if (token) showDashboard();
+  };
+
+  // ── TOAST ──
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `toast show ${type}`;
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  // ── TAB SWITCH ──
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+    document.getElementById('register-form').style.display = tab === 'register' ? 'block' : 'none';
+  }
+
+  // ── AUTH ──
+  async function register() {
+    const username = document.getElementById('reg-username').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    const password = document.getElementById('reg-password').value;
+    if (!username || !email || !password) return showToast('Fill in all fields', 'error');
+
+    const res = await fetch(`${API}/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, email, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) return showToast(data.detail || 'Registration failed', 'error');
+    showToast('Account created! Please login.', 'success');
+    switchTab('login');
+    document.querySelectorAll('.tab-btn')[0].classList.add('active');
+    document.querySelectorAll('.tab-btn')[1].classList.remove('active');
+    document.getElementById('login-form').style.display = 'block';
+    document.getElementById('register-form').style.display = 'none';
+    document.getElementById('login-username').value = username;
+  }
+
+  async function login() {
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+    if (!username || !password) return showToast('Fill in all fields', 'error');
+
+    const res = await fetch(`${API}/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password }),
+    });
+    const data = await res.json();
+    if (!res.ok) return showToast(data.detail || 'Login failed', 'error');
+    token = data.access_token;
+    localStorage.setItem('token', token);
+    localStorage.setItem('username', username);
+    showDashboard();
+  }
+
+  function logout() {
+    token = null;
+    localStorage.removeItem('token');
+    localStorage.removeItem('username');
+    document.getElementById('user-info').style.display = 'none';
+    document.getElementById('auth-page').classList.add('active');
+    document.getElementById('dashboard-page').classList.remove('active');
+  }
+
+  function showDashboard() {
+    const username = localStorage.getItem('username') || 'User';
+    document.getElementById('username-display').textContent = username;
+    document.getElementById('user-info').style.display = 'flex';
+    document.getElementById('auth-page').classList.remove('active');
+    document.getElementById('dashboard-page').classList.add('active');
+    loadTasks();
+  }
+
+  // ── TASKS ──
+  async function loadTasks() {
+    const list = document.getElementById('task-list');
+    list.innerHTML = '<div class="loading">Loading…</div>';
+
+    let url = `${API}/tasks?page=${currentPage}&per_page=${PER_PAGE}`;
+    if (currentFilter !== 'all') url += `&completed=${currentFilter}`;
+
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401) return logout();
+    const data = await res.json();
+
+    // Update stats
+    await updateStats();
+
+    // Render tasks
+    if (data.tasks.length === 0) {
+      list.innerHTML = `<div class="empty-state"><div class="big">📭</div><p>No tasks here yet.</p></div>`;
+    } else {
+      list.innerHTML = data.tasks.map(task => renderTask(task)).join('');
+    }
+
+    // Pagination
+    const totalPages = Math.ceil(data.total / PER_PAGE);
+    const pagination = document.getElementById('pagination');
+    if (totalPages > 1) {
+      pagination.style.display = 'flex';
+      document.getElementById('page-info').textContent = `Page ${data.page} of ${totalPages}`;
+    } else {
+      pagination.style.display = 'none';
+    }
+  }
+
+  async function updateStats() {
+    const [allRes, doneRes] = await Promise.all([
+      fetch(`${API}/tasks?per_page=1`, { headers: { Authorization: `Bearer ${token}` } }),
+      fetch(`${API}/tasks?per_page=1&completed=true`, { headers: { Authorization: `Bearer ${token}` } }),
+    ]);
+    const allData = await allRes.json();
+    const doneData = await doneRes.json();
+    const total = allData.total;
+    const done = doneData.total;
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-done').textContent = done;
+    document.getElementById('stat-pending').textContent = total - done;
+  }
+
+  function renderTask(task) {
+    const date = new Date(task.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+    return `
+      <div class="task-item ${task.completed ? 'completed' : ''}" id="task-${task.id}">
+        <div class="task-check" onclick="toggleTask(${task.id}, ${task.completed})">
+          <svg width="11" height="9" viewBox="0 0 11 9" fill="none">
+            <path d="M1 4L4 7.5L10 1" stroke="#0d0d0f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="task-body">
+          <div class="task-title">${escapeHtml(task.title)}</div>
+          ${task.description ? `<div class="task-desc">${escapeHtml(task.description)}</div>` : ''}
+          <div class="task-date">${date}</div>
+        </div>
+        <div class="task-actions">
+          ${!task.completed ? `<button class="btn btn-success" onclick="toggleTask(${task.id}, false)">✓ Done</button>` : ''}
+          <button class="btn btn-danger" onclick="deleteTask(${task.id})">✕</button>
+        </div>
+      </div>`;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  async function addTask() {
+    const title = document.getElementById('task-title-input').value.trim();
+    const description = document.getElementById('task-desc-input').value.trim();
+    if (!title) return showToast('Task title is required', 'error');
+
+    const res = await fetch(`${API}/tasks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ title, description: description || null }),
+    });
+    if (!res.ok) return showToast('Failed to create task', 'error');
+    document.getElementById('task-title-input').value = '';
+    document.getElementById('task-desc-input').value = '';
+    document.getElementById('desc-field').classList.remove('open');
+    showToast('Task added!', 'success');
+    loadTasks();
+  }
+
+  async function toggleTask(id, currentCompleted) {
+    const res = await fetch(`${API}/tasks/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ completed: !currentCompleted }),
+    });
+    if (!res.ok) return showToast('Failed to update task', 'error');
+    showToast(currentCompleted ? 'Marked as pending' : 'Task completed! 🎉', 'success');
+    loadTasks();
+  }
+
+  async function deleteTask(id) {
+    const res = await fetch(`${API}/tasks/${id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) return showToast('Failed to delete task', 'error');
+    showToast('Task deleted', 'success');
+    loadTasks();
+  }
+
+  function setFilter(filter, el) {
+    currentFilter = filter;
+    currentPage = 1;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    loadTasks();
+  }
+
+  function changePage(dir) {
+    currentPage = Math.max(1, currentPage + dir);
+    loadTasks();
+  }
+
+  function toggleDesc() {
+    document.getElementById('desc-field').classList.toggle('open');
+  }
+
+  // Enter key on login/register
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      if (document.getElementById('register-form').style.display !== 'none') register();
+      else if (document.getElementById('login-form').style.display !== 'none' &&
+               document.getElementById('auth-page').classList.contains('active')) login();
+    }
+  });
+</script>
+</body>
+</html>
