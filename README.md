@@ -2,8 +2,8 @@
 
 A full-stack Task Manager web application built with **FastAPI** (backend) and **vanilla HTML/CSS/JS** (frontend).
 
-🔗 **Live Demo**: [https://YOUR-FRONTEND-URL.onrender.com](https://YOUR-FRONTEND-URL.onrender.com)  
-📖 **API Docs**: [https://YOUR-BACKEND-URL.onrender.com/docs](https://YOUR-BACKEND-URL.onrender.com/docs)
+🔗 Live Demo: https://taskflow-ui-cxnf.onrender.com
+📖 API Docs: https://taskflow-1jxs.onrender.com/docs
 
 ---
 
